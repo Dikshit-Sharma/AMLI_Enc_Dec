@@ -10,6 +10,8 @@ import CipherTool from './CipherTool';
 import LibraryPage from './LibraryPage';
 import CredentialsPage from './CredentialsPage';
 import BSAPage from './BSAPage';
+import ApiDetailsPage from './ApiDetailsPage';
+import ApiGeneratorPage from './ApiGeneratorPage';
 import ClipboardPage from './ClipboardPage';
 import ExportPage from './ExportPage';
 import HotkeyHelp from './HotkeyHelp';
@@ -121,6 +123,9 @@ function App() {
       <Route path="/library" element={<LibraryPage theme={theme} toggleTheme={toggleTheme} />} />
       <Route path="/credentials" element={<CredentialsPage theme={theme} toggleTheme={toggleTheme} />} />
       <Route path="/bsa" element={<BSAPage theme={theme} toggleTheme={toggleTheme} />} />
+      <Route path="/api-details" element={<ApiDetailsPage theme={theme} toggleTheme={toggleTheme} />} />
+      <Route path="/api-details/:apiId" element={<ApiDetailsPage theme={theme} toggleTheme={toggleTheme} />} />
+      <Route path="/api-generator" element={<ApiGeneratorPage theme={theme} toggleTheme={toggleTheme} />} />
       <Route path="/clipboard" element={<ClipboardPage theme={theme} toggleTheme={toggleTheme} />} />
       <Route path="/clipboard/:id" element={<ClipboardPage theme={theme} toggleTheme={toggleTheme} />} />
       <Route path="/export" element={<ExportPage theme={theme} toggleTheme={toggleTheme} />} />

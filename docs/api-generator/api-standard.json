@@ -1,0 +1,148 @@
+{
+  "version": 2,
+  "status": "canonical-api-standard",
+  "generationStatus": "enabled-in-browser",
+  "repositoryReferences": "reference-only",
+  "creationWorkflow": {
+    "id": "single-deterministic-form-workflow",
+    "aiAllowed": false,
+    "steps": [
+      "developer-pastes-request-and-response-json-samples",
+      "infer-envelopes-fields-and-header-location",
+      "developer-picks-which-inferences-to-apply",
+      "developer-selects-cipher-content-and-paths-per-side",
+      "developer-edits-encrypted-and-decrypted-envelope-structures",
+      "developer-fills-forms",
+      "validate-configuration",
+      "build-file-plan",
+      "review-and-approve-plan",
+      "generate-standard-api-folder",
+      "review-generated-files",
+      "developer-resolves-any-manual-gaps"
+    ]
+  },
+  "output": {
+    "root": "src/main/java",
+    "folderRule": "<basePackage>/<apiFolderName>",
+    "packages": ["controller", "request", "response", "service", "serviceimpl", "dao", "daoimpl", "config"],
+    "notes": [
+      "A new API creates its own folder named after the API.",
+      "Common utilities are reused from existing shared code and are not copied into the new API folder.",
+      "DAO and DAOImpl are emitted only when the configured flow uses Portalarya DB operations.",
+      "No test files are generated.",
+      "Unresolved compatibility gaps are left for the developer to resolve manually."
+    ]
+  },
+  "generatedFiles": [
+    { "id": "controller", "package": "controller", "file": "<Api>Controller.java", "when": "always" },
+    { "id": "request", "package": "request", "file": "<Api>Request.java", "when": "always" },
+    { "id": "request-decrypted", "package": "request", "file": "<Api>RequestDec.java", "when": "incoming-decryption" },
+    { "id": "response", "package": "response", "file": "<Api>Response.java", "when": "always" },
+    { "id": "response-decrypted", "package": "response", "file": "<Api>ResponseDec.java", "when": "outgoing-encryption" },
+    { "id": "service", "package": "service", "file": "<Api>Service.java", "when": "always" },
+    { "id": "service-impl", "package": "serviceimpl", "file": "<Api>ServiceImpl.java", "when": "always" },
+    { "id": "dao", "package": "dao", "file": "<Api>Dao.java", "when": "database" },
+    { "id": "dao-impl", "package": "daoimpl", "file": "<Api>DaoImpl.java", "when": "database" }
+  ],
+  "sharedUtilities": [
+    {
+      "id": "header-validation",
+      "class": "FormatUtility",
+      "contract": "headerValidation(appIdCodes, soaAppId, soaCorrelationId, appIdHeader)",
+      "usage": "Used in http-appid mode to match the APPID HTTP header with decrypted request header soaAppId; body-header mode emits inline manual checks like call event."
+    },
+    {
+      "id": "encryption-decryption",
+      "class": "EncryptionDecryptionUtil",
+      "contract": "decryptRequest(...) / encryptResponse(...) / getEncryptedText(...)",
+      "usage": "All four encryption stages use the existing shared utility with form-supplied key references only."
+    },
+    {
+      "id": "backend-call",
+      "class": "HttpUtil.makeHttpCall(...)",
+      "contract": "makeHttpCall(requestMap, url)",
+      "usage": "Generated service implementations invoke backend APIs only through the existing shared HTTP utility."
+    },
+    {
+      "id": "database",
+      "class": "Dao / DaoImpl",
+      "contract": "@Value datasource properties with JdbcTemplate and stored procedure calls",
+      "usage": "Generated DB code uses dao and daoimpl packages with existing datasource properties. No parallel DB framework is introduced."
+    }
+  ],
+  "formSections": [
+    "json-sample-intake",
+    "backend-json-sample-intake",
+    "backend-encrypted-json-sample-intake-when-enabled",
+    "json-inference-review-and-apply-choices",
+    "full-tree-request-and-response-field-mapping",
+    "identity-and-envelope-fields",
+    "inbound-encrypted-request-envelope",
+    "inbound-decrypted-request-structure",
+    "outbound-decrypted-response-structure",
+    "outbound-encrypted-response-envelope",
+    "per-side-cipher-content-selection",
+    "cipher-and-decrypted-path-configuration",
+    "encrypted-envelope-source-kind-editor",
+    "field-type-and-validation-editor",
+    "shared-bean-imports-for-header-and-message-info",
+    "backend-request-structure",
+    "backend-response-structure",
+    "backend-plain-envelope-when-encryption-disabled",
+    "backend-plain-response-when-encryption-disabled",
+    "aes-gcm-api-key-placeholder",
+    "aes-gcm-backend-key-placeholder-and-toggle",
+    "request-header-mode-http-appid-or-body-header",
+    "vapt-validation",
+    "backend-integration",
+    "error-mapping",
+    "dao-and-daoimpl",
+    "execution-flow",
+    "review-and-zip-download"
+  ],
+  "formCoverage": {
+    "basicInformation": ["jira", "apiName", "description", "endpoint", "httpMethod", "version", "consumer", "environment", "developer", "bsa", "enhancementFlag"],
+    "structures": ["nestedObjects", "arrays", "enums", "validationRules", "conditionalRules", "defaults", "nullHandling", "errorMappings"],
+    "security": ["fourEncryptionStages", "tokenApi", "tokenCache", "tokenRefresh", "staticHeader", "noAuthorization"],
+    "integrations": ["backendUrl", "headers", "queryParameters", "pathParameters", "timeouts", "retries", "conditionalCalls", "sequentialCalls", "parallelCalls"],
+    "database": ["schema", "procedure", "parameters", "resultMapping", "transactions", "noRecordHandling", "conditionalOperations"],
+    "flow": ["start", "decrypt", "validate", "transform", "dbRead", "dbWrite", "condition", "token", "backend", "aggregate", "errorHandler", "responseMapper", "encrypt", "end"]
+  },
+  "cipherLayouts": {
+    "sides": ["apiRequest", "apiResponse", "backendRequest", "backendResponse"],
+    "contentOptions": ["payload-only", "payload-and-header", "payload-and-msg-info", "payload-header-and-msg-info", "full-envelope"],
+    "rules": [
+      "Each side has independent cipher content, cipher path, decrypted path, and inner cipher paths.",
+      "Encrypted envelope DTOs come from editable encrypted envelope structures, not fixed templates.",
+      "Decrypted envelope DTOs come from editable decrypted envelope structures, so header and msgInfo can appear inside the cipher payload as plain JSON after decryption.",
+      "Header and msgInfo each have independent inside-cipher and outside-cipher placement flags, so either field can be inside only, outside only, both, or neither.",
+      "Outbound response and backend request envelopes are assembled as JSON from source kinds header, msgInfo, cipher, and decrypted before conversion to the generated DTO."
+    ]
+  },
+  "commonAcrossApis": [
+    "SOA request and response envelope",
+    "Header and correlation ID handling",
+    "FormatUtility validation",
+    "EncryptionDecryptionUtil encryption and decryption",
+    "HttpUtil.makeHttpCall backend invocation",
+    "Dao and DaoImpl database pattern with existing @Value datasource properties",
+    "Error response structure",
+    "MDC logging and masking",
+    "Jira traceability"
+  ],
+  "manualResolution": [
+    "Missing shared utility method signatures",
+    "Repository-specific property names that are not provided in forms",
+    "Backend-specific transport or certificate handling",
+    "Stored procedure bodies that are not available in source",
+    "Unresolved conflict between configured flow and existing common utilities"
+  ],
+  "referenceRepositories": [
+    "alt_fin_services",
+    "mli_dev_soa_userdetails",
+    "mli-dev-soa-clientdetails",
+    "soa_common_partner_container",
+    "soa_ingenium_1",
+    "soa-account-aggregator-centralization"
+  ]
+}
