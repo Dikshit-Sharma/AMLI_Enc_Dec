@@ -746,6 +746,8 @@ const TOOLS = [
   { path: '/cipher', icon: '🔐', name: 'Cipher Tool', desc: 'AES encryption/decryption with GCM and CBC modes.' },
   { path: '/artifacts', icon: '💎', name: 'Artifacts', desc: 'Generate structured documentation packages and ZIP archives.' },
   { path: '/library', icon: '📚', name: 'API Library', desc: 'Browse, search, and re-download past artifact configurations.' },
+  { path: '/api-details', icon: '▤', name: 'API Details', desc: 'Explore interactive technical documentation for each API.' },
+  { path: '/api-generator', icon: 'AG', name: 'API Generator', desc: 'Generate company-standard APIs from one deterministic form workflow.' },
   { path: '/credentials', icon: '🔑', name: 'Credentials', desc: 'Manage secrets for DEV, UAT, and PROD environments.' },
   { path: '/bsa', icon: '📊', name: 'BSA', desc: 'Business Stakeholder Alignment — API consumers and SPOC mapping.' },
   { href: 'https://microsoftedge.microsoft.com/addons/detail/reposcope/oaimoakbhmeehijoncpbijcdpinhndof', icon: '🔍', name: 'RepoScope', desc: 'Git repository analytics — activity, contributors, codebase insights.', external: true },
