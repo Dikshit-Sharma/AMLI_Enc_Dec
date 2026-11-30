@@ -879,6 +879,30 @@
   white-space: pre;
 }
 
+.ag-preview-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+.ag-json-preview {
+  max-height: 24rem;
+}
+
+.ag-code-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.ag-code-heading h3 {
+  margin: 0;
+  word-break: break-all;
+}
+
 .ag-summary-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));

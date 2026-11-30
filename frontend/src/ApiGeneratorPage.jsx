@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import JSZip from 'jszip';
 import apiStandard from '../../docs/api-generator/api-standard.json';
 import StructureEditor from './apiGenerator/StructureEditor';
 import { generateApiFiles } from './apiGenerator/generateApi';
 import { inferFromSamples } from './apiGenerator/inferFromJson';
+import { buildOutputPreview } from './apiGenerator/previewOutput';
 import {
   CIPHER_CONTENT_OPTIONS,
   STRUCTURE_SECTIONS,
@@ -131,6 +132,12 @@ const CIPHER_CONTENT_LABELS = {
   'payload-header-and-msg-info': 'Business payload + header + msgInfo',
   'full-envelope': 'Full decrypted envelope',
 };
+
+const PREVIEW_MODES = [
+  { value: 'visible', label: 'Visible envelope' },
+  { value: 'decrypted', label: 'Decrypted envelope' },
+  { value: 'cipher', label: 'AES plaintext' },
+];
 
 const SAMPLE_FIELDS = [
   { key: 'encryptedRequest', label: 'Encrypted request', group: 'required', placeholder: '{\n  "request": { "payload": "CIPHERTEXT" }\n}' },
@@ -262,6 +269,10 @@ export default function ApiGeneratorPage({ theme, toggleTheme }) {
   const [generated, setGenerated] = useState(null);
   const [selectedFile, setSelectedFile] = useState('');
   const [busy, setBusy] = useState(false);
+  const [fileQuery, setFileQuery] = useState('');
+  const [copiedFile, setCopiedFile] = useState('');
+  const [previewSide, setPreviewSide] = useState('apiResponse');
+  const [previewMode, setPreviewMode] = useState('visible');
 
   useEffect(() => {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
@@ -434,17 +445,40 @@ export default function ApiGeneratorPage({ theme, toggleTheme }) {
   const previousStep = TABS[activeStepIndex - 1];
   const nextStep = TABS[activeStepIndex + 1];
   const liveErrors = useMemo(() => validateConfig(config), [config]);
+  const outputPreview = useMemo(() => buildOutputPreview(config), [config]);
 
-  const runGeneration = () => {
+  const generateResult = useCallback(() => {
     const foundErrors = validateConfig(config);
     setErrors(foundErrors);
     if (foundErrors.length) {
       setGenerated(null);
       return;
     }
-    const result = generateApiFiles(config);
-    setGenerated(result);
-    setSelectedFile(Object.keys(result.files)[0] || '');
+    try {
+      const result = generateApiFiles(config);
+      setGenerated(result);
+      setSelectedFile((current) => (result.files[current] ? current : Object.keys(result.files)[0] || ''));
+    } catch (error) {
+      setErrors([error?.message || String(error)]);
+      setGenerated(null);
+    }
+  }, [config]);
+
+  const runGeneration = () => generateResult();
+
+  useEffect(() => {
+    if (activeTab !== 'review') return;
+    generateResult();
+  }, [activeTab, generateResult]);
+
+  const copyGeneratedFile = async () => {
+    if (!generated || !selectedFile) return;
+    try {
+      await navigator.clipboard.writeText(generated.files[selectedFile]);
+      setCopiedFile(selectedFile);
+    } catch {
+      setCopiedFile('');
+    }
   };
 
   const downloadZip = async () => {
@@ -895,8 +929,14 @@ export default function ApiGeneratorPage({ theme, toggleTheme }) {
     </div>
   );
 
-  const renderReview = () => (
-    <div className="ag-review">
+  const renderReview = () => {
+    const previewSideData = outputPreview.sides.find((side) => side.key === previewSide) || outputPreview.sides[0];
+    const previewJson = previewSideData?.[previewMode] || {};
+    const fileEntries = generated
+      ? Object.entries(generated.files).filter(([path]) => path.toLowerCase().includes(fileQuery.trim().toLowerCase()))
+      : [];
+    return (
+      <div className="ag-review">
       <div className="ag-panel">
         <div className="ag-panel-heading">
           <div>
@@ -932,12 +972,33 @@ export default function ApiGeneratorPage({ theme, toggleTheme }) {
           }}>Load reference</button>
         </div>
       </div>
+      <div className="ag-panel">
+        <div className="ag-panel-heading">
+          <div>
+            <h3>JSON output shapes</h3>
+            <p className="ag-note">Live preview of the envelope and AES plaintext. Cipher values are placeholders.</p>
+          </div>
+          <span className="ag-badge">Live</span>
+        </div>
+        <div className="ag-preview-controls">
+          <SelectField label="Side" value={previewSide} onChange={setPreviewSide} options={outputPreview.sides.map((side) => ({ value: side.key, label: side.label }))} />
+          <SelectField label="View" value={previewMode} onChange={setPreviewMode} options={PREVIEW_MODES} />
+        </div>
+        <pre className="ag-code-preview ag-json-preview">{JSON.stringify(previewJson, null, 2)}</pre>
+      </div>
       {generated && (
         <div className="ag-generated-grid">
           <div className="ag-panel">
-            <h3>Files</h3>
+            <div className="ag-panel-heading">
+              <div>
+                <h3>Files</h3>
+                <p className="ag-note">{Object.keys(generated.files).length} files ready to download.</p>
+              </div>
+              <span className="ag-badge">Preview</span>
+            </div>
+            <TextField label="Filter files" value={fileQuery} onChange={setFileQuery} placeholder="ServiceImpl.java" />
             <div className="ag-file-list">
-              {Object.keys(generated.files).map((path) => (
+              {fileEntries.map(([path]) => (
                 <button type="button" key={path} className={selectedFile === path ? 'active' : ''} onClick={() => setSelectedFile(path)}>{path}</button>
               ))}
             </div>
@@ -946,7 +1007,10 @@ export default function ApiGeneratorPage({ theme, toggleTheme }) {
             </button>
           </div>
           <div className="ag-panel">
-            <h3>{selectedFile}</h3>
+            <div className="ag-code-heading">
+              <h3>{selectedFile}</h3>
+              <button type="button" className="ag-tool-button" onClick={copyGeneratedFile}>{copiedFile === selectedFile ? 'Copied' : 'Copy file'}</button>
+            </div>
             <pre className="ag-code-preview">{generated.files[selectedFile]}</pre>
           </div>
         </div>
@@ -961,7 +1025,8 @@ export default function ApiGeneratorPage({ theme, toggleTheme }) {
         </div>
       </div>
     </div>
-  );
+    );
+  };
 
   const renderTab = () => {
     if (activeTab === 'json') return renderJson();
